@@ -88,7 +88,7 @@ theorem reflects (xs : List Row) (k : Nat) :
 theorem exactMinimum {xs : List Row} {k : Nat} (h : exactWidth xs k = true) :
     Minimum xs k := by
   unfold exactWidth at h
-  rw [Bool.and_eq_true, Bool.not_eq_true] at h
+  rw [Bool.and_eq_true] at h
   exact ⟨(reflects xs k).mp h.1, fun h' => by
     have contra := (reflects xs (k-1)).mpr h'
     simp [contra] at h⟩
