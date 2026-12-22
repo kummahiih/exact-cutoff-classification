@@ -252,4 +252,154 @@ theorem arithmeticCriterion (supply : ∀ x : Nat, 29 ≤ x → FourInHalf x)
     omega
   exact large hx lo hi (supply x hx)
 
+
+/-! A tied observation with a lost frame length. The sum through k includes
+denominators 2,...,k+1, so at k = n the final term is zero. -/
+set_option maxRecDepth 8192
+
+def partialE (n : Nat) : Nat → Nat
+  | 0 => 0
+  | k+1 => partialE n k + n / (k+2)
+
+def edges (n : Nat) := partialE n n
+
+theorem extendE (n i j : Nat) (h : i ≤ j) : partialE n i ≤ partialE n j := by
+  induction j with
+  | zero =>
+    have : i = 0 := by omega
+    subst i
+    exact Nat.le_refl _
+  | succ k ih =>
+    by_cases h' : i ≤ k
+    · have hh := ih h'
+      rw [partialE]
+      omega
+    · have : i = k+1 := by omega
+      subst i
+      exact Nat.le_refl _
+
+theorem partialSuper (m n k : Nat) :
+    partialE m k + partialE n k ≤ partialE (m+n) k := by
+  induction k with
+  | zero => simp [partialE]
+  | succ k ih =>
+    have bound : m/(k+2) + n/(k+2) ≤ (m+n)/(k+2) := by
+      apply (Nat.le_div_iff_mul_le (by omega : 0 < k+2)).mpr
+      rw [Nat.add_mul]
+      exact Nat.add_le_add (Nat.div_mul_le_self m _) (Nat.div_mul_le_self n _)
+    simp only [partialE]
+    omega
+
+theorem edgesSuper (m n : Nat) : edges m + edges n ≤ edges (m+n) := by
+  exact Nat.le_trans (Nat.add_le_add (extendE m m (m+n) (by omega))
+    (extendE n n (m+n) (by omega))) (partialSuper m n (m+n))
+
+theorem edgesMono {m n : Nat} (h : m ≤ n) : edges m ≤ edges n := by
+  have hh := edgesSuper m (n-m)
+  rw [Nat.add_sub_of_le h] at hh
+  omega
+
+/-- Block form for arrival 19 and root 1/364. -/
+def Tie19 (n : Nat) : Prop :=
+  ∃ h : Nat, 1 ≤ h ∧ 38*h ≤ n ∧ n < 38*h+19 ∧ edges n = 182*h
+
+theorem tailBlocks (h : Nat) (start : 8 ≤ h) : 182*h < edges (38*h) := by
+  induction h using Nat.strongRecOn with
+  | ind h ih =>
+    by_cases small : h < 16
+    · have tests : ∀ i : Fin 16, 8 ≤ i.val → 182*i.val < edges (38*i.val) := by
+        decide +kernel
+      exact tests ⟨h,small⟩ start
+    · have a := ih (h-8) (by omega) (by omega)
+      have b : 182*8 < edges (38*8) := by decide +kernel
+      have c := edgesSuper (38*(h-8)) (38*8)
+      rw [show 38*(h-8)+38*8 = 38*h by omega] at c
+      omega
+
+theorem edge55 : edges 55 = 176 := by decide +kernel
+theorem edge56 : edges 56 = 183 := by decide +kernel
+theorem edge94 : edges 94 = 349 := by decide +kernel
+theorem edge132 : edges 132 = 539 := by decide +kernel
+theorem edge168 : edges 168 = 726 := by decide +kernel
+theorem edge169 : edges 169 = 728 := by decide +kernel
+theorem edge170 : edges 170 = 735 := by decide +kernel
+theorem edge203 : edges 203 = 907 := by decide +kernel
+theorem edge204 : edges 204 = 918 := by decide +kernel
+theorem edge235 : edges 235 = 1088 := by decide +kernel
+theorem edge236 : edges 236 = 1093 := by decide +kernel
+theorem edge267 : edges 267 = 1269 := by decide +kernel
+theorem edge268 : edges 268 = 1274 := by decide +kernel
+theorem edge269 : edges 269 = 1275 := by decide +kernel
+
+theorem tiedInverse (n : Nat) : Tie19 n ↔ n = 169 ∨ n = 268 := by
+  constructor
+  · rintro ⟨h,pos,lo,hi,hit⟩
+    have small : h < 8 := by
+      by_cases huge : 8 ≤ h
+      · have tail := tailBlocks h huge
+        have mono := edgesMono lo
+        omega
+      · omega
+    have upper55 : n ≤ 55 → edges n ≤ 176 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge55)
+    have lower56 : 56 ≤ n → 183 ≤ edges n := fun l => Nat.le_trans (Nat.le_of_eq edge56.symm) (edgesMono l)
+    have upper94 : n ≤ 94 → edges n ≤ 349 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge94)
+    have upper132 : n ≤ 132 → edges n ≤ 539 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge132)
+    have upper168 : n ≤ 168 → edges n ≤ 726 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge168)
+    have lower170 : 170 ≤ n → 735 ≤ edges n := fun l => Nat.le_trans (Nat.le_of_eq edge170.symm) (edgesMono l)
+    have upper203 : n ≤ 203 → edges n ≤ 907 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge203)
+    have lower204 : 204 ≤ n → 918 ≤ edges n := fun l => Nat.le_trans (Nat.le_of_eq edge204.symm) (edgesMono l)
+    have upper235 : n ≤ 235 → edges n ≤ 1088 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge235)
+    have lower236 : 236 ≤ n → 1093 ≤ edges n := fun l => Nat.le_trans (Nat.le_of_eq edge236.symm) (edgesMono l)
+    have upper267 : n ≤ 267 → edges n ≤ 1269 := fun l => Nat.le_trans (edgesMono l) (Nat.le_of_eq edge267)
+    have lower269 : 269 ≤ n → 1275 ≤ edges n := fun l => Nat.le_trans (Nat.le_of_eq edge269.symm) (edgesMono l)
+    have cases : h = 1 ∨ h = 2 ∨ h = 3 ∨ h = 4 ∨ h = 5 ∨ h = 6 ∨ h = 7 := by omega
+    rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · by_cases s : n ≤ 55
+      · have := upper55 s
+        omega
+      · have := lower56 (by omega)
+        omega
+    · have := upper94 (by omega)
+      omega
+    · have := upper132 (by omega)
+      omega
+    · by_cases s : n ≤ 168
+      · have := upper168 s
+        omega
+      · by_cases t : 170 ≤ n
+        · have := lower170 t
+          omega
+        · omega
+    · by_cases s : n ≤ 203
+      · have := upper203 s
+        omega
+      · have := lower204 (by omega)
+        omega
+    · by_cases s : n ≤ 235
+      · have := upper235 s
+        omega
+      · have := lower236 (by omega)
+        omega
+    · by_cases s : n ≤ 267
+      · have := upper267 s
+        omega
+      · by_cases t : 269 ≤ n
+        · have := lower269 t
+          omega
+        · omega
+  · rintro (rfl | rfl)
+    · exact ⟨4, by decide, by decide, by decide, edge169⟩
+    · exact ⟨7, by decide, by decide, by decide, edge268⟩
+
+/-- Filtering the complete tied list by the arithmetic condition. -/
+theorem tiedAndQuartet (n : Nat) : Tie19 n ∧ Quartet n ↔ n = 169 := by
+  rw [tiedInverse]
+  constructor
+  · rintro ⟨t,q⟩
+    have h := necessary q
+    unfold Listed at h
+    omega
+  · rintro rfl
+    exact ⟨Or.inl rfl, initialRange (by decide) (Or.inl ⟨by decide,by decide⟩)⟩
+
 end Cutoff
