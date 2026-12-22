@@ -237,6 +237,9 @@ def tied():
                     voted[base[j]] -= 1
                     voted[left[j]] += 1
             equal(voted != Counter(base.values()), True, "missing vote")
+    equal([edges[307], edges[332]], [1500,1650], "two survivors")
+    for n in (307,332):
+        equal((n//15 % 2, 300*(n//30)), (0, 2*edges[n]), ("arrival 15", n))
     print("Arrival 19, root 1/364: 169 and 268. Width 5 alone admits both.")
 
 

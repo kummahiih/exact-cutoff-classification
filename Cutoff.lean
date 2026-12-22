@@ -141,7 +141,7 @@ theorem sharpWithFixed (f : Row) : Minimum (pad f example169) 5 :=
 theorem gapWithFixed (f : Row) : Minimum (pad f example175) 4 :=
   minimumPad f (exactMinimum gapTable.2.2.1)
 
-/-- The closed example in Sections 16--17 of the tied-roots manuscript.
+/-- The closed example at cutoff 169.
 The five flexible children are 39, 117, 35, 77, 55 in that order. -/
 def switches := fibre [3,13,5,7,11] [(3,13),(3,13),(5,7),(7,11),(5,11)] [3,13,5,7,11]
 
@@ -303,18 +303,31 @@ theorem edgesMono {m n : Nat} (h : m ≤ n) : edges m ≤ edges n := by
 def Tie19 (n : Nat) : Prop :=
   ∃ h : Nat, 1 ≤ h ∧ 38*h ≤ n ∧ n < 38*h+19 ∧ edges n = 182*h
 
-theorem tailBlocks (h : Nat) (start : 8 ≤ h) : 182*h < edges (38*h) := by
+/-- A whole block of strict misses excludes every subsequent block.
+For a positive reading a/b take W=2n, u=2a and v=b. -/
+theorem stoppingRule (W u v H : Nat) (positive : 0 < H)
+    (test : ∀ i, H ≤ i → i < H+H → v*i < u*edges (W*i))
+    (h : Nat) (start : H ≤ h) : v*h < u*edges (W*h) := by
   induction h using Nat.strongRecOn with
   | ind h ih =>
-    by_cases small : h < 16
-    · have tests : ∀ i : Fin 16, 8 ≤ i.val → 182*i.val < edges (38*i.val) := by
-        decide +kernel
-      exact tests ⟨h,small⟩ start
-    · have a := ih (h-8) (by omega) (by omega)
-      have b : 182*8 < edges (38*8) := by decide +kernel
-      have c := edgesSuper (38*(h-8)) (38*8)
-      rw [show 38*(h-8)+38*8 = 38*h by omega] at c
-      omega
+    by_cases small : h < H+H
+    · exact test h start small
+    · have a := ih (h-H) (by omega) (by omega)
+      have b := test H (Nat.le_refl H) (by omega)
+      have sum := Nat.add_lt_add a b
+      have tail := Nat.mul_le_mul_left u (edgesSuper (W*(h-H)) (W*H))
+      rw [← Nat.mul_add W, Nat.sub_add_cancel start, Nat.mul_add u] at tail
+      rw [← Nat.mul_add, Nat.sub_add_cancel start] at sum
+      exact Nat.lt_of_lt_of_le sum tail
+
+theorem tailBlocks (h : Nat) (start : 8 ≤ h) : 182*h < edges (38*h) := by
+  have tests : ∀ i : Fin 16, 8 ≤ i.val → 182*i.val < edges (38*i.val) := by
+    decide +kernel
+  have test : ∀ i : Nat, 8 ≤ i → i < 8+8 → 182*i < 1 * edges (38*i) := by
+    intro i lo hi
+    rw [Nat.one_mul]
+    exact tests ⟨i,hi⟩ lo
+  simpa only [Nat.one_mul] using stoppingRule 38 1 182 8 (by decide) test h start
 
 theorem edge55 : edges 55 = 176 := by decide +kernel
 theorem edge56 : edges 56 = 183 := by decide +kernel
