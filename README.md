@@ -1,0 +1,75 @@
+# Sharp Bounds for Majority Obstructions in Prime-Divisor Assignment Fibres
+
+Verification materials for Pauli Rikula's paper. The Lean project and Python
+audit run separately. Neither imports the compiler or the manuscript's
+experiment driver. Both were prepared with AI assistance. This is independence
+of implementation, with no claim of an independent human review.
+
+## Replay
+
+From the repository root, with the toolchain in [lean-toolchain](lean-toolchain)
+and Python 3.12, run
+
+```bash
+lake build
+lake env leanchecker -v Cutoff
+python3 -I -S -B verify.py
+```
+
+[Cutoff.lean](Cutoff.lean) imports only Lean's standard library. The default
+Lake target contains every theorem. The Python check requires no downloads,
+arguments or data files. Errors produce a nonzero exit even under Python
+optimization. [GitHub Actions](https://github.com/kummahiih/exact-cutoff-classification/actions)
+runs the same checks. This repository reports its own results. A journal
+replay is separate.
+
+## Lean proof map
+
+| Declaration in namespace `Cutoff` | What it establishes |
+| --- | --- |
+| `sharpTable`, `gapTable` | From six or seven binary columns, generate all choices and retain equal named counts. The first minimum is 5. The second is 4, rising to 5 with the specified anchor. |
+| `reflects`, `exactMinimum`, `obstructionPad`, `sharpWithFixed`, `gapWithFixed` | Connect the Boolean search to quantified missing votes. Prepending arbitrary common entries preserves existence at each width bound. |
+| `shortTables`, `repeatedPair` | Check local obstructions on two and three parents, and all twelve ways to add a repeated pair to an oriented four-cycle with its chords. |
+| `switchTable` | Check the four-row closed example on the five variable columns at 169. |
+| `necessary`, `finiteCriterion` | Four primes satisfying the arithmetic criterion force a listed cutoff. The converse below 841 uses explicit quartets. |
+| `arithmeticCriterion` | For all cutoffs, equivalence between the quartet criterion and the two ranges, conditional on four primes in (x/2, x] for every integer x at least 29. |
+| `edgesSuper`, `stoppingRule` | Prove superadditivity of the edge count and propagate strict misses from an entire interval of blocks to the infinite tail. |
+| `tiedInverse`, `blockReduction`, `recovery` | At arrival 19 the live reading 1/364 permits exactly 169 and 268. Adding the arithmetic criterion selects 169, without a prime-distribution hypothesis. |
+
+Here `prime` is trial division and `Quartet n` means four increasing primes
+a, b, c, d with a at least 5, d squared at most n, and a squared times b
+greater than n. The premise in `arithmeticCriterion` is the interval result
+for the fourth Ramanujan prime. The paper cites [Sondow](https://arxiv.org/abs/0907.5232).
+The premise is a function argument.
+
+In the binary tables each column has two distinct possible parents.
+Taking the repeated parent is exactly voting on incidence bits in these
+tables. The rows have equal length by construction. The general
+graph reduction, the identification of the variable columns with the
+sieve fibres, the external prime theorem and the derivation of the
+observation from the probability model remain mathematical arguments
+in the paper. The complete classification of arbitrary fibres has
+**not** been formalized end to end.
+
+## Independent finite audit
+
+[verify.py](verify.py) reconstructs the factors of every integer through
+1000. It groups assignments by named counts and compares literal votes
+with complete row sets. Directed cuts detect strong components in the
+reduced examples. In the graph census, exhaustive cycle masks replace
+the producer's pivot construction. For the tied reading the script
+counts edges by larger endpoint, separately from Lean's floor sums.
+
+- Cutoffs 2 through 30 give 1,125 bases, including 1,014 in nonclosed fibres.
+- At 169 the sharp and closed fibres each have four rows. Their difference
+  lattices have ranks three and two. The closed example has 219 incidences.
+- The six-column construction is tested at 169–174 and 289–1000.
+- With priority for 2 then 3, the intervals 175–244, 245–274 and 275–288
+  give 10, 14 and 22 strong fibres per cutoff.
+- The graph census covers 52,528 strong simple supports on two through five
+  labelled vertices and 4,568 single duplications through order four.
+- The script checks the finite part of the inverse at arrival 19, the eight
+  bases for the tail induction, and witnesses at 169 and 268. At arrival 15
+  and reading 1/300, at least 307 and 332 survive the filter.
+
+The finite checks do not prove an unbounded classification.
