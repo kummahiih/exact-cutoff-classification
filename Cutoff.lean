@@ -73,6 +73,90 @@ theorem repeatedPair :
     skeleton.all (fun e => repeatedCheck e && repeatedCheck (e.2,e.1)) = true := by
   decide +kernel
 
+
+/-- Logical witness definition for tables of binary columns. -/
+def HasObstruction (xs : List Row) (k : Nat) : Prop :=
+  ∃ a ∈ xs, ∃ b ∈ xs, ∃ c ∈ xs, width a b c ≤ k ∧ vote a b c ∉ xs
+
+def Minimum (xs : List Row) (k : Nat) : Prop :=
+  HasObstruction xs k ∧ ¬ HasObstruction xs (k-1)
+
+theorem reflects (xs : List Row) (k : Nat) :
+    xs.any (obstructionAtMost xs k) = true ↔ HasObstruction xs k := by
+  simp [obstructionAtMost, HasObstruction, List.any_eq_true]
+
+theorem exactMinimum {xs : List Row} {k : Nat} (h : exactWidth xs k = true) :
+    Minimum xs k := by
+  unfold exactWidth at h
+  rw [Bool.and_eq_true, Bool.not_eq_true] at h
+  exact ⟨(reflects xs k).mp h.1, fun h' => by
+    have contra := (reflects xs (k-1)).mpr h'
+    simp [contra] at h⟩
+
+/-- Prepending the same arbitrarily long fixed part to every row. -/
+def pad (fixed : Row) (xs : List Row) := xs.map (fixed ++ ·)
+
+theorem votePad (f a b c : Row) :
+    vote (f ++ a) (f ++ b) (f ++ c) = f ++ vote a b c := by
+  induction f with
+  | nil => rfl
+  | cons x l ih => simp [vote, ih]
+
+theorem widthPad (f a b c : Row) :
+    width (f ++ a) (f ++ b) (f ++ c) = width a b c := by
+  induction f with
+  | nil => rfl
+  | cons x l ih => simp [width, ih]
+
+theorem obstructionPad (f : Row) (xs : List Row) (k : Nat) :
+    HasObstruction (pad f xs) k ↔ HasObstruction xs k := by
+  unfold HasObstruction
+  constructor
+  · rintro ⟨a,ha,b,hb,c,hc,hk,hv⟩
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
+    obtain ⟨y,hy,rfl⟩ := List.mem_map.mp hb
+    obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hc
+    rw [widthPad] at hk
+    rw [votePad] at hv
+    exact ⟨x,hx,y,hy,z,hz,hk,fun h => hv (List.mem_map.mpr ⟨_,h,rfl⟩)⟩
+  · rintro ⟨x,hx,y,hy,z,hz,hk,hv⟩
+    refine ⟨f ++ x,List.mem_map.mpr ⟨_,hx,rfl⟩,f ++ y,List.mem_map.mpr ⟨_,hy,rfl⟩,
+      f ++ z,List.mem_map.mpr ⟨_,hz,rfl⟩,?_,?_⟩
+    · rwa [widthPad]
+    · rw [votePad]
+      intro h
+      obtain ⟨v,hv',he⟩ := List.mem_map.mp h
+      have eq : v = vote x y z := List.append_cancel_left he
+      exact hv (eq ▸ hv')
+
+theorem minimumPad (f : Row) {xs : List Row} {k : Nat} (h : Minimum xs k) :
+    Minimum (pad f xs) k := by
+  unfold Minimum
+  rw [obstructionPad, obstructionPad]
+  exact h
+
+theorem sharpWithFixed (f : Row) : Minimum (pad f example169) 5 :=
+  minimumPad f (exactMinimum sharpTable.2.1)
+
+theorem gapWithFixed (f : Row) : Minimum (pad f example175) 4 :=
+  minimumPad f (exactMinimum gapTable.2.2.1)
+
+/-- The closed example in Sections 16--17 of the tied-roots manuscript.
+The five flexible children are 39, 117, 35, 77, 55 in that order. -/
+def switches := fibre [3,13,5,7,11] [(3,13),(3,13),(5,7),(7,11),(5,11)] [3,13,5,7,11]
+
+theorem switchTable :
+    switches.length = 4 ∧ switches.any (obstructionAtMost switches 5) = false := by
+  decide +kernel
+
+/-- The two small local obstructions in the exclusion proof.
+On one repeated pair the direction of the extra arc can be either way. -/
+theorem shortTables :
+    exactWidth (fibre [0,1] [(0,1),(0,1),(0,1)] [0,1,0]) 3 = true ∧
+    exactWidth (fibre [0,1,2] [(0,1),(1,2),(2,0),(0,1)] [0,1,2,0]) 4 = true ∧
+    exactWidth (fibre [0,1,2] [(0,1),(1,2),(2,0),(0,1)] [0,1,2,1]) 4 = true := by
+  decide +kernel
+
 /-- Trial division by every integer from 2 through n-1. -/
 def prime (n : Nat) : Bool :=
   decide (2 ≤ n) && (List.range n).all (fun i => decide (i < 2) || n % i != 0)
