@@ -1,0 +1,6 @@
+name = "exact-cutoff-classification"
+version = "0.1.0"
+defaultTargets = ["Cutoff"]
+
+[[lean_lib]]
+name = "Cutoff"
