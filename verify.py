@@ -201,10 +201,50 @@ def supports():
     print("Supports: 52528 strong, 52525 excess, 4568 single duplications")
 
 
+def tied():
+    # Count by larger endpoint, adding every proper divisor. This is
+    # independent of the floor sums and block search in the Lean proof.
+    edges = [0, 0]
+    for j in range(2, 571):
+        edges.append(edges[-1] + sum(j % d == 0 for d in range(1, j)))
+    equal([edges[38*h]-182*h for h in range(8,16)],
+          [29,76,125,170,231,282,351,411], "tail induction bases")
+    hits = [n for n in range(38,304) if n//19 % 2 == 0
+            and 364*(n//38) == 2*edges[n]]
+    equal(hits, [169,268], "tied inverse below the tail")
+    equal([edges[n] for n in hits], [728,1274], "edge counts")
+    for n in hits:
+        equal(sorted({p for ps in frame(n).values() for p in ps}),
+              [2,3,5,7,11,13], "active primes")
+        # A width-five obstruction survives at both cutoffs.
+        g = frame(n)
+        base = {j:min(ps) for j,ps in g.items()} | {65:13}
+        right = base | {55:11,143:13,65:5}
+        left = base | {35:7,91:13,65:5}
+        for row in (base,left,right):
+            equal(all(p in g[j] for j,p in row.items()), True, "eligibility")
+        two = [(right,5)]
+        if n == 268:
+            two.append((base | {175:7,91:13,65:5},4))
+        for alt,k in two:
+            for row in (left,alt):
+                equal(Counter(row.values()), Counter(base.values()), "margins")
+            changed = [j for j in g if base[j] != left[j] or base[j] != alt[j]]
+            equal(len(changed), k, "combined width")
+            voted = Counter(base.values())
+            for j in changed:
+                if left[j] == alt[j]:
+                    voted[base[j]] -= 1
+                    voted[left[j]] += 1
+            equal(voted != Counter(base.values()), True, "missing vote")
+    print("Arrival 19, root 1/364: 169 and 268. Width 5 alone admits both.")
+
+
 if __name__ == "__main__":
     small()
     sharp()
     decoder_example()
     gap()
     supports()
+    tied()
     print("Finite checks passed. The unbounded theorem requires the paper's proof.")

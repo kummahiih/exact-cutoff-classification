@@ -273,7 +273,7 @@ theorem extendE (n i j : Nat) (h : i ≤ j) : partialE n i ≤ partialE n j := b
     by_cases h' : i ≤ k
     · have hh := ih h'
       rw [partialE]
-      omega
+      exact Nat.le_trans hh (Nat.le_add_right _ _)
     · have : i = k+1 := by omega
       subst i
       exact Nat.le_refl _
@@ -401,5 +401,18 @@ theorem tiedAndQuartet (n : Nat) : Tie19 n ∧ Quartet n ↔ n = 169 := by
     omega
   · rintro rfl
     exact ⟨Or.inl rfl, initialRange (by decide) (Or.inl ⟨by decide,by decide⟩)⟩
+
+/-- Original live-row and cross-multiplied reading, before block reduction. -/
+def Reading19 (n : Nat) : Prop :=
+  ∃ h : Nat, 0 < h ∧ n / 19 = 2*h ∧ 364*h = 2*edges n
+
+theorem blockReduction (n : Nat) : Reading19 n ↔ Tie19 n := by
+  unfold Reading19 Tie19
+  apply exists_congr
+  intro h
+  omega
+
+theorem recovery (n : Nat) : Reading19 n ∧ Quartet n ↔ n = 169 := by
+  rw [blockReduction, tiedAndQuartet]
 
 end Cutoff
