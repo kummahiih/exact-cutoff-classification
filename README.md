@@ -14,13 +14,13 @@ and Python 3.12, run
 
 ```bash
 lake build
-lake env leanchecker -v Cutoff Checksum
+lake env leanchecker -v Cutoff Checksum Window
 python3 -I -S -B verify.py
 python3 -I -S -B verify_checksum.py
+python3 -I -S -B verify_windows.py
 ```
 
-The two Lean modules use the standard toolchain. Both are default Lake
-targets. The Python checks require no downloads,
+All three Lean modules use the standard toolchain and are default Lake targets. The Python checks require no downloads,
 arguments or data files. Errors produce a nonzero exit even under Python
 optimization. [GitHub Actions](https://github.com/kummahiih/exact-cutoff-classification/actions)
 runs the same checks. This repository reports its own results. A journal
@@ -58,6 +58,39 @@ proofs. Kernel replay covers the named Lean results only.
   distance 1 through 64, by dynamic programming over all first groups.
 - The example `A6 3C 91` with tag `9A 37`. All 255 nonzero undetected masks
   have weight at least 3 and span at least 17, and both minima occur.
+
+## Circular windows and simultaneous faults
+
+The companion chapter CCVII studies one event with up to `q` circular
+windows of `B` bits and `t` further bit flips. Windows may overlap or
+cross the end. Write `M = c - q*B` and `L = t + 1`. When `M >= L`, the
+minimum safe group size is `s = L + q*ceil(L*B/M)`. The optimal trusted
+length is `c - floor(c/s)`. If `M < L`, every word must have a distinct
+tag. For unknown errors and known erasures, double the unknown budgets
+and then add the erasure budgets. All windows have the same maximum span.
+
+[Window.lean](Window.lean) checks arithmetic steps for arbitrary natural
+numbers under the hypotheses in each declaration.
+
+| Declaration in namespace `Window` | What it establishes |
+| --- | --- |
+| `dense` | A cumulative count with period increment `m` over `c` positions has a window with at least the ceiling of the average count. |
+| `fit`, `peel` | The density inequality and the inductive bound on survivors imply the required lower bound before the deletion. |
+| `before`, `period_hits`, `separated` | Prefix counts for the constructed positions, periodicity and disjoint layers. |
+| `lower`, `upper`, `construction` | Bounds for window populations, including the upper bound at the proposed size. |
+
+The argument that a cover of the shorter ring lifts after reinserting a
+window, the packing-to-tag reduction and the mixed decoding theorem are
+written proofs. The Lean results do not certify the Python implementation.
+
+[verify_windows.py](verify_windows.py) builds error sets from actual
+windows, forms all pairwise differences and uses a subset recurrence to
+maximize the number of disjoint safe groups. It checks detection and
+correction for 3,850 profiles each with `1 <= c <= 10`, `0 <= B,t <= c`
+and `1 <= q <= c`. It checks mixed errors and known erasures for 432
+profiles through six positions, with each of the four budgets zero or one.
+These are finite checks of support families and voting. The collection
+tests the byte order and actual category equations separately.
 
 ## Cutoff proof map
 
