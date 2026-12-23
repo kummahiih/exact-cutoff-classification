@@ -142,4 +142,68 @@ theorem unique_guess {m s x y z w a b f g erCore erAll : Nat}
     (separate : a+b+erCore < m ∨ f+g+erAll < s)
     (first : x ≤ a ∧ z ≤ f) : ¬ (y ≤ b ∧ w ≤ g) := by omega
 
+/-- Bounds for sums of counts assigned to a list of windows. -/
+theorem sum_lower (xs : List Nat) (k : Nat) (h : ∀ a ∈ xs, k ≤ a) :
+    xs.length * k ≤ xs.sum := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    have first := h a (by simp)
+    have rest := ih (fun b hb => h b (by simp [hb]))
+    rw [List.length_cons, List.sum_cons, Nat.succ_mul]
+    omega
+
+theorem sum_upper (xs : List Nat) (k : Nat) (h : ∀ a ∈ xs, a ≤ k) :
+    xs.sum ≤ xs.length * k := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    have first := h a (by simp)
+    have rest := ih (fun b hb => h b (by simp [hb]))
+    rw [List.length_cons, List.sum_cons, Nat.succ_mul]
+    omega
+
+/-- Assign overlaps just once and take the q largest counts for errors.
+Achieving the combined capacity forces at least the q-window capacity
+in that first list. Either list may be empty. -/
+theorem ordered_hits (first rest : List Nat) (k v : Nat)
+    (sorted : ∀ a ∈ first, ∀ b ∈ rest, b ≤ a)
+    (total : (first.length + rest.length) * k + min (first.length + rest.length) v ≤
+      first.sum + rest.sum) :
+    first.length * k + min first.length v ≤ first.sum := by
+  rw [Nat.add_mul] at total
+  by_cases h : ∀ a ∈ first, k + 1 ≤ a
+  · have lower := sum_lower first (k+1) h
+    rw [Nat.mul_succ] at lower
+    omega
+  · have upper : ∀ b ∈ rest, b ≤ k := by
+      intro b hb
+      by_cases good : b ≤ k
+      · exact good
+      · exfalso
+        apply h
+        intro a ha
+        have := sorted a ha b hb
+        omega
+    have := sum_upper rest k upper
+    omega
+
+/-- On one realized switch, compare Hamming distances on the survivors.
+Here x counts wrong survivors, y erasures and z correct survivors. -/
+theorem strict_vote (x y z w : Nat) (size : w = x+y+z) :
+    x < z ↔ x + (x+y) < w := by omega
+
+/-- The arithmetic condition checked by the difference array. In the
+band of possible sizes write w = m+v and b = (2q+e)k+2t+u.
+These natural-number inequalities say m-b ≤ q and
+m-b ≤ v ≤ 2q+e-(m-b), allowing a negative lower endpoint. -/
+theorem interval_iff (m b q e v : Nat) :
+    m + v ≤ b + min q v + min (q+e) v ↔
+      m ≤ b+q ∧ m ≤ b+v ∧ m+v ≤ b+2*q+e := by omega
+
+/-- In the infinite family the true word is farther than the other
+endpoint once q exceeds two. At two they tie. -/
+theorem nearest_gap (q z : Nat) (size : 2*q+z = 3*q+2) :
+    (z < 2*q ↔ 2 < q) ∧ (z = 2*q ↔ q = 2) := by omega
+
 end Alternatives

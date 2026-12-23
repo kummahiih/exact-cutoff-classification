@@ -95,10 +95,12 @@ tests the byte order and actual category equations separately.
 
 ## Equality classes and unannounced fault types
 
-The companion chapter CCVIII asks when the single-equation requirement
-permits the elementary lower bound from deleting damaged positions.
-It also corrects a record when the receiver knows a list of possible
-fault budgets but has no reliable indication of which one occurred.
+[CCVII, Theorem 4](https://github.com/kummahiih/python-lattice-filtration-equations/blob/31ffc095abc3bfe4e4f13d27d2fc99f7a54e24d3/doc/circular-checksums.md#the-circular-classification)
+asks when an ordinary equation permits the elementary lower bound from
+deleting damaged positions. [CCVIII](https://github.com/kummahiih/python-lattice-filtration-equations/blob/31ffc095abc3bfe4e4f13d27d2fc99f7a54e24d3/doc/alternative-faults.md)
+compares two readers when the fault type is unknown. The first uses
+the numbers of errors within a group and its core. The second requires
+the original word to be strictly closest on the surviving positions.
 
 [Alternatives.lean](Alternatives.lean) isolates steps under explicit
 hypotheses. The arguments in the chapter connect them.
@@ -110,6 +112,9 @@ hypotheses. The arguments in the chapter connect them.
 | `periodic_safe` | For a periodic group at the puncturing bound, the safety inequality is equivalent to the divisibility and scattered-error conditions. |
 | `average`, `band`, `top` | The diagonal bounds control the mixed threshold. The ceiling test can use a fixed denominator. Pairs at the largest ceiling require more positions than the cutoff for smaller ceilings. |
 | `unique_guess` | Given the survivor counts and the separating inequality, opposite leader guesses cannot both pass the two count tests. |
+| `ordered_hits` | Given counts in two lists with the largest counts assigned to errors, a lower bound for combined window hits implies the required lower bound for error hits. |
+| `strict_vote`, `interval_iff` | Rewrite the Hamming comparison as a sum of two counts. Given the capacities in a band of sizes, the failing values form one interval, possibly empty. |
+| `nearest_gap` | For a group of size 3q+2 with 2q flips, distances tie for q equal to two and favor the other endpoint for q greater than two. |
 
 [verify_alternatives.py](verify_alternatives.py) checks 52,448 cases for
 lengths one through eight and all spans. It tries sets of one to three
@@ -121,9 +126,19 @@ all 65,812 cube subsets through four bits for class shape and periodicity
 at equality, and both published short codes from
 [García Villalba, Sandoval Orozco and Blaum](https://doi.org/10.1016/j.cam.2014.12.022).
 
+The strict Hamming audit compares **every** group size with the
+capacity criterion for 3,564 choices of length, width, error and
+erasure budgets, giving 19,440 size checks through eight positions.
+Each of the four budgets ranges from zero to two. For every candidate
+difference the audit tests surviving distances, allowing the erasures
+to remove as many correct positions as possible. It uses no slot
+construction, interval search or decoder from the collection.
+
 The proofs translating the error model to pairwise sums, classifying
 all optimal partitions and implementing the linear-time design remain
-partly on paper. The independent program uses explicit pair enumeration.
+partly on paper. The window capacity and its attainment for all sizes are
+assumptions of the strict-nearest arithmetic reduction. The independent
+program uses explicit pair enumeration for the unknown-type cost.
 Tests of the fast algorithm and byte decoder live in the collection.
 Neither implementation is verified by Lean.
 
