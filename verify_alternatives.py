@@ -180,8 +180,46 @@ def published_codes():
     print("Both published examples have burst distance three and a missing vote")
 
 
+@lru_cache(maxsize=None)
+def strict_sizes(c, flips, missing):
+    """Test every nonempty difference support against allowed observations.
+
+    Erasing a correct position hurts the comparison, erasing a wrong one
+    helps. Since the erased supports are downward closed, a worst erasure
+    may always be chosen disjoint from the flips on the difference.
+    """
+    loss = [max((z & pool).bit_count() for z in missing) for pool in range(1 << c)]
+    return {g.bit_count() for g in range(1, 1 << c)
+            if all((x & g).bit_count() < (g & ~x).bit_count() - loss[g & ~x]
+                   for x in flips)}
+
+
+def nearest():
+    """Compare the capacity test at every size to actual survivor distances."""
+    tested = sizes = 0
+    for c in range(1, 9):
+        for b, q, t, e, u in product(range(c+1), *([range(3)] * 4)):
+            actual = strict_sizes(c, errors(c, b, q, t), errors(c, b, e, u))
+            predicted = set()
+            for w in range(1, c+1):
+                sizes += 1
+                if (q+e)*b >= c:
+                    continue
+                k = w*b // c
+                v = w - k*c // b if b else 0
+                x = q*k + min(q, v) + t
+                xy = (q+e)*k + min(q+e, v) + t + u
+                if x + xy < w:
+                    predicted.add(w)
+            check(actual == predicted, "strict sizes", c, b, q, t, e, u,
+                  actual, predicted)
+            tested += 1
+    print("Strict Hamming profiles:", tested, "group sizes:", sizes)
+
+
 if __name__ == "__main__":
     alternatives()
     mixed_pair()
     rigidity()
     published_codes()
+    nearest()
