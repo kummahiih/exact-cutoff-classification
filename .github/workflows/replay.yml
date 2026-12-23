@@ -38,3 +38,5 @@ jobs:
       - name: Run independent finite checks
         if: hashFiles('verify.py') != ''
         run: python3 -I -S -B verify.py
+      - name: Check checksum bounds
+        run: python3 -I -S -B verify_checksum.py

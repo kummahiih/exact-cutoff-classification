@@ -1,5 +1,7 @@
 # Sharp Bounds for Majority Obstructions in Prime-Divisor Assignment Fibres
 
+**Checksums and error detection with category equations**
+
 Verification materials for Pauli Rikula's paper. The Lean project and Python
 audit run separately. Neither imports the compiler or the manuscript's
 experiment driver. Both were prepared with AI assistance. This is independence
@@ -12,18 +14,52 @@ and Python 3.12, run
 
 ```bash
 lake build
-lake env leanchecker -v Cutoff
+lake env leanchecker -v Cutoff Checksum
 python3 -I -S -B verify.py
+python3 -I -S -B verify_checksum.py
 ```
 
-[Cutoff.lean](Cutoff.lean) imports only Lean's standard library. The default
-Lake target contains every theorem. The Python check requires no downloads,
+The two Lean modules use the standard toolchain. Both are default Lake
+targets. The Python checks require no downloads,
 arguments or data files. Errors produce a nonzero exit even under Python
 optimization. [GitHub Actions](https://github.com/kummahiih/exact-cutoff-classification/actions)
 runs the same checks. This repository reports its own results. A journal
 replay is separate.
 
-## Lean proof map
+## Checksum theorem and proof scope
+
+A trusted tag is fixed before the possibly damaged word is read. The model
+allows one ordinary category equation per tag on the original positions.
+Its solutions are closed under coordinatewise majority. For a payload of
+`c` bits, every error of weight below `d` and every nonwrapping burst of
+span at most `B` can be detected with exactly `max(B, c - floor(c/d))`
+trusted bits. This is the minimum under that equation restriction.
+
+[Checksum.lean](Checksum.lean) proves three steps for arbitrary finite words.
+
+| Declaration in namespace `Checksum` | What it establishes |
+| --- | --- |
+| `relative` | Equality of relative bits within a group means that the entire group changes together or stays fixed. |
+| `realized` | In a majority-closed class the columns linked to an active coordinate by fixed XOR are exactly the difference set of a pair of rows. |
+| `group_lower_bound` | A lower bound on weighted distance applies to each of those groups. |
+
+The translation of equations to majority closure, packing and counting,
+the burst construction, and the formula for weights 4 and 6 remain written
+proofs. Kernel replay covers the named Lean results only.
+
+[verify_checksum.py](verify_checksum.py) independently checks the following.
+
+- All 65,812 subsets of binary cubes of dimensions 1 through 4, including
+  empty classes. The counts closed under majority are 4, 16, 166 and 4,170.
+  The maximum class size is checked for each distance and span in the grid.
+- All payloads and protected errors for 240 parameter triples with length
+  at most 8, including an independent search over disjoint supports.
+- All 28,224 profiles with 0 through 20 items of each weight and target
+  distance 1 through 64, by dynamic programming over all first groups.
+- The example `A6 3C 91` with tag `9A 37`. All 255 nonzero undetected masks
+  have weight at least 3 and span at least 17, and both minima occur.
+
+## Cutoff proof map
 
 | Declaration in namespace `Cutoff` | What it establishes |
 | --- | --- |
@@ -51,7 +87,7 @@ observation from the probability model remain mathematical arguments
 in the paper. The complete classification of arbitrary fibres has
 **not** been formalized end to end.
 
-## Independent finite audit
+## Independent cutoff audit
 
 [verify.py](verify.py) reconstructs the factors of every integer through
 1000. It groups assignments by named counts and compares literal votes
