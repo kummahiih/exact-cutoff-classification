@@ -34,7 +34,7 @@ jobs:
       - name: Build formalization
         run: lake build
       - name: Replay the proofs in the Lean kernel
-        run: lake env leanchecker -v Cutoff Checksum Window
+        run: lake env leanchecker -v Cutoff Checksum Window Alternatives
       - name: Run independent finite checks
         if: hashFiles('verify.py') != ''
         run: python3 -I -S -B verify.py
@@ -42,3 +42,5 @@ jobs:
         run: python3 -I -S -B verify_checksum.py
       - name: Check window packings and error correction
         run: python3 -I -S -B verify_windows.py
+      - name: Check alternative faults and equality classes
+        run: python3 -I -S -B verify_alternatives.py

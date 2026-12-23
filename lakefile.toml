@@ -1,6 +1,6 @@
 name = "exact-cutoff-classification"
 version = "0.1.0"
-defaultTargets = ["Cutoff", "Checksum", "Window"]
+defaultTargets = ["Cutoff", "Checksum", "Window", "Alternatives"]
 
 [[lean_lib]]
 name = "Cutoff"
@@ -10,3 +10,6 @@ name = "Checksum"
 
 [[lean_lib]]
 name = "Window"
+
+[[lean_lib]]
+name = "Alternatives"
