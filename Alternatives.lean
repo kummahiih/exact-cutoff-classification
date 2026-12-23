@@ -17,7 +17,7 @@ theorem signed_shift {ι : Type} (f : Checksum.Row ι → Bool)
     (edge : ∀ j, j ≠ i → x j = y j) (diff : f x ≠ f y)
     (z : Checksum.Row ι) : (f z = f x ↔ z i = x i) := by
   have v := median x y z
-  rw [if_neg diff] at v
+  simp only [diff, ↓reduceIte] at v
   by_cases same : z i = x i
   · have eq : Checksum.vote x y z = x := by
       funext j
@@ -101,7 +101,7 @@ theorem periodic_safe {q B t D n : Nat} (hd : 0 < D)
     have eq1 : q * (ceilDiv B D * D) = q * B := by
       rcases hb with zero | ⟨k, hk⟩
       · simp [zero]
-      · have u : ceilDiv B D ≤ k := (ceil_le hd).mpr (by rw [hk, Nat.mul_comm])
+      · have u : ceilDiv B D ≤ k := (ceil_le hd).mpr (by rw [hk, Nat.mul_comm]; exact Nat.le_refl _)
         have v := Nat.mul_le_mul_right D u
         rw [Nat.mul_comm k D, ← hk] at v
         rw [Nat.le_antisymm v hB]

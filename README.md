@@ -14,13 +14,14 @@ and Python 3.12, run
 
 ```bash
 lake build
-lake env leanchecker -v Cutoff Checksum Window
+lake env leanchecker -v Cutoff Checksum Window Alternatives
 python3 -I -S -B verify.py
 python3 -I -S -B verify_checksum.py
 python3 -I -S -B verify_windows.py
+python3 -I -S -B verify_alternatives.py
 ```
 
-All three Lean modules use the standard toolchain and are default Lake targets. The Python checks require no downloads,
+All four Lean modules use the standard toolchain and are default Lake targets. The Python checks require no downloads,
 arguments or data files. Errors produce a nonzero exit even under Python
 optimization. [GitHub Actions](https://github.com/kummahiih/exact-cutoff-classification/actions)
 runs the same checks. This repository reports its own results. A journal
@@ -91,6 +92,40 @@ and `1 <= q <= c`. It checks mixed errors and known erasures for 432
 profiles through six positions, with each of the four budgets zero or one.
 These are finite checks of support families and voting. The collection
 tests the byte order and actual category equations separately.
+
+## Equality classes and unannounced fault types
+
+The companion chapter CCVIII asks when the single-equation requirement
+permits the elementary lower bound from deleting damaged positions.
+It also corrects a record when the receiver knows a list of possible
+fault budgets but has no reliable indication of which one occurred.
+
+[Alternatives.lean](Alternatives.lean) isolates steps under explicit
+hypotheses. The arguments in the chapter connect them.
+
+| Declaration in namespace `Alternatives` | What it establishes |
+| --- | --- |
+| `signed_shift` | A Boolean function on a full cube preserving majority and separating one edge copies or complements the corresponding coordinate. |
+| `slide` | If every consecutive block of a given length has each color exactly once, the color sequence has that period. |
+| `periodic_safe` | For a periodic group at the puncturing bound, the safety inequality is equivalent to the divisibility and scattered-error conditions. |
+| `average`, `band`, `top` | The diagonal bounds control the mixed threshold. The ceiling test can use a fixed denominator. Pairs at the largest ceiling require more positions than the cutoff for smaller ceilings. |
+| `unique_guess` | Given the survivor counts and the separating inequality, opposite leader guesses cannot both pass the two count tests. |
+
+[verify_alternatives.py](verify_alternatives.py) checks 52,448 cases for
+lengths one through eight and all spans. It tries sets of one to three
+profiles with zero to two bursts and zero to three scattered flips. The
+two shared erasure budgets are each zero or one. Actual XOR difference
+sets with erasures and exhaustive packings give an independent comparison
+to the pairwise cost. The script also checks the 15-bit ambiguity,
+all 65,812 cube subsets through four bits for class shape and periodicity
+at equality, and both published short codes from
+[García Villalba, Sandoval Orozco and Blaum](https://doi.org/10.1016/j.cam.2014.12.022).
+
+The proofs translating the error model to pairwise sums, classifying
+all optimal partitions and implementing the linear-time design remain
+partly on paper. The independent program uses explicit pair enumeration.
+Tests of the fast algorithm and byte decoder live in the collection.
+Neither implementation is verified by Lean.
 
 ## Cutoff proof map
 
